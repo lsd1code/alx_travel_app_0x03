@@ -18,6 +18,11 @@ import os
 
 load_dotenv()
 
+from rest_framework import viewsets, status
+from rest_framework.response import Response
+from .models import Booking
+from .serializers import BookingSerializer
+from .tasks import send_booking_confirmation_email
 
 @api_view(['POST'])
 def initiate_payment(request: Request):
@@ -116,5 +121,6 @@ class BookingModelViewSet(ModelViewSet):
 
         booking = Booking.objects.get(pk=data['booking_id'])  # type:ignore
         booking.status = Booking.StatusChoices.CONFIRMED
+        send_booking_confirmation_email.delay(booking.id)
 
         return Response("create new booking")
